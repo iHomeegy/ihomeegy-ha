@@ -1,10 +1,13 @@
 # iHomeegy for Home Assistant
 
-Control your iHomeegy units from Home Assistant, **locally**: no cloud, no internet needed.
+Control your iHomeegy units from Home Assistant, **locally**: no cloud, no internet needed (only the 6-digit link
+code is checked once with the iHomeegy cloud when you add the units).
 
-Home Assistant joins your units the same way a family member does: the owner invites it from the iHomeegy app and
-chooses which cards it may control. Every message is encrypted end to end (the same Noise protocol the iHomeegy app
-uses), and the unit itself checks every command against the cards it was given.
+Home Assistant joins your units with a key of its own, as a **service** of the home: it does not take the place of a
+person in your plan (unit firmware 0.18.6 or newer) and it does not show in the app's Members page, only in
+**Connected services**. It sees the cards of the app's one list of "Devices for the services" (the same as Google Home,
+Alexa and SmartThings). Every message is encrypted end to end (the same Noise protocol the iHomeegy app uses), and the
+unit itself checks every command against the cards it was given.
 
 ## What you get
 
@@ -38,12 +41,18 @@ Changes made in the iHomeegy app, by automations in the unit or by the wall swit
 
 ## Add your units
 
-1. In the iHomeegy app (owner or admin): **Members → Invite someone → With a QR code**, name it `Home Assistant`,
-   choose the units and the cards it may control, then tap **Copy the code instead**.
-2. In Home Assistant: **Settings → Devices & services → Add integration → iHomeegy**, paste the code.
+1. In the iHomeegy app (the home's owner): **Me → Connected services → Home Assistant → Show the code**.
+2. In Home Assistant: **Settings → Devices & services → Add integration → iHomeegy**, type the 6-digit code.
 
-The code works once and for 15 minutes. Home Assistant must be on the same network as the units.
-Home Assistant shows up in the app's member list; removing it there takes its access away at once.
+The code works once, for 10 minutes. Home Assistant must be on the same network as the units (and reach the internet
+once, to check the code). To take its access away: **Connected services → Home Assistant → Remove**.
+
+No internet where Home Assistant runs? On the same screen of the app tap **Copy the long code instead** and paste it in
+the same field.
+
+Linked Home Assistant before 0.2.0 (an invite from Members)? It keeps working. To move it: link it again with a code as
+above (the units already in Home Assistant take the new code and keep their devices, names and areas), then remove the
+old "Home Assistant" from the app's Members page.
 
 ---
 
@@ -51,11 +60,12 @@ Home Assistant shows up in the app's member list; removing it there takes its ac
 
 # iHomeegy لـ Home Assistant (بالعربية)
 
-تحكَّم في وحدات iHomeegy من Home Assistant **محليًّا**: دون سحابة ودون حاجة إلى الإنترنت.
+تحكَّم في وحدات iHomeegy من Home Assistant **محليًّا**: دون سحابة ودون حاجة إلى الإنترنت (يُتحقق من رمز الربط
+المكوّن من 6 أرقام مع سحابة iHomeegy مرة واحدة فقط عند إضافة الوحدات).
 
-ينضم Home Assistant إلى وحداتك كما ينضم أي فرد من أفراد المنزل: يدعوه المالك من تطبيق iHomeegy ويختار الكروت
-التي يُسمح له بالتحكم فيها. كل رسالة مشفَّرة من الطرف إلى الطرف (بنفس بروتوكول Noise الذي يستخدمه التطبيق)، والوحدة
-نفسها تتحقق من كل أمر وفقًا للكروت الممنوحة له.
+ينضم Home Assistant إلى وحداتك بمفتاح خاص به كخدمة للمنزل، ويرى الكروت المفعّلة في قائمة «الأجهزة المتاحة للخدمات»
+في التطبيق. كل رسالة مشفَّرة من الطرف إلى الطرف (بنفس بروتوكول Noise الذي يستخدمه التطبيق)، والوحدة نفسها تتحقق
+من كل أمر وفقًا للكروت الممنوحة له.
 
 ## ما الذي يظهر في Home Assistant
 
@@ -92,12 +102,19 @@ Home Assistant أو من التطبيق أو من مشهد). تبدأ الشاش
 
 ## إضافة وحداتك
 
-1. في تطبيق iHomeegy (بحساب المالك أو مدير): ادخل إلى **أفراد المنزل** ← **ادعُ شخصًا** ← **برمز QR**.
-2. اكتب الاسم `Home Assistant`، واختر الوحدات والكروت التي تريد أن يتحكم فيها، ثم اضغط **انسخ الكود بدل المسح**.
-3. في Home Assistant: **Settings** (الإعدادات) ← **Devices & services** (الأجهزة والخدمات) ← **Add integration**
-   (إضافة تكامل) ← ابحث عن **iHomeegy** واختره، ثم الصق الكود واضغط **Submit** (إرسال).
+1. في تطبيق iHomeegy (بحساب مالك المنزل): **أنا** ← **الخدمات المرتبطة** ← **Home Assistant** ← **اعرض الرمز**.
+2. في Home Assistant: **Settings** (الإعدادات) ← **Devices & services** (الأجهزة والخدمات) ← **Add integration**
+   (إضافة تكامل) ← ابحث عن **iHomeegy** واختره، ثم اكتب الرمز المكوّن من 6 أرقام واضغط **Submit** (إرسال).
 
-الكود يعمل مرة واحدة فقط ولمدة 15 دقيقة. يجب أن يكون Home Assistant على نفس الشبكة المحلية للوحدات.
-يظهر Home Assistant في قائمة أفراد المنزل في التطبيق، وحذفه من هناك يُلغي صلاحيته فورًا.
+الرمز يعمل مرة واحدة لمدة 10 دقائق. يجب أن يكون Home Assistant على نفس الشبكة المحلية للوحدات (وأن يصل إلى الإنترنت
+مرة واحدة للتحقق من الرمز). ينضم Home Assistant كخدمة للمنزل بمفتاح خاص به: لا يأخذ مكان أحد أفراد المنزل في باقتك
+(برنامج الوحدة 0.18.6 أو أحدث)، ولا يظهر في صفحة أفراد المنزل بل في **الخدمات المرتبطة**، ويرى نفس قائمة «الأجهزة
+المتاحة للخدمات» التي يراها Google Home وAlexa وSmartThings. لإلغاء وصوله: **الخدمات المرتبطة** ← **Home Assistant** ← **إزالة**.
+
+لا يوجد إنترنت عند Home Assistant؟ من نفس الشاشة في التطبيق اضغط **انسخ الكود الطويل بدلًا منه** والصقه في نفس الخانة.
+
+هل ربطت Home Assistant قبل الإصدار 0.2.0 (بدعوة من أفراد المنزل)؟ سيستمر في العمل. لنقله: اربطه من جديد بالرمز كما بالأعلى
+(الوحدات الموجودة بالفعل في Home Assistant تأخذ الرمز الجديد وتحتفظ بأجهزتها وأسمائها وغرفها)، ثم احذف «Home Assistant»
+القديم من صفحة أفراد المنزل.
 
 </div>

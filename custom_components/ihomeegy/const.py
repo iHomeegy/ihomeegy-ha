@@ -28,3 +28,6 @@ BYE_REMOVED = 4001  # this member was removed from the unit
 BYE_NEW_INVITE = 4002  # this member got a new invite (its key was replaced)
 
 INVITE_PREFIX = "ihome://join?d="
+
+# The 6-digit link code is swapped for the invite here, once (cloud 1.24.0: ha_link.go)
+CLOUD_REDEEM_URL = "https://cloud.ihomeegy.com/api/v1/ha/redeem"

@@ -4,34 +4,38 @@
     "step": {
       "user": {
         "title": "Add iHomeegy units",
-        "description": "In the iHomeegy app (owner or admin): Members > Invite, choose the units and the cards Home Assistant may control, then tap Copy and paste the code here. The code works once and for 15 minutes. Home Assistant must be on the same network as the units.",
+        "description": "In the iHomeegy app (the home's owner): Me > Connected services > Home Assistant > Show the code, then type the 6-digit code here. It works once, for 10 minutes. Home Assistant must be on the same network as the units. No internet here? Paste the long code from the same screen of the app.",
         "data": {
-          "invite": "Invite code"
+          "invite": "Code"
         }
       },
       "reauth_confirm": {
         "title": "Invite Home Assistant to {name} again",
-        "description": "Home Assistant was removed from this unit, or its invite was replaced. Make a new invite for this unit in the iHomeegy app and paste it here.",
+        "description": "Home Assistant was removed from this unit, or its key was replaced. In the iHomeegy app show a new code (Me > Connected services > Home Assistant) and type it here.",
         "data": {
-          "invite": "Invite code"
+          "invite": "Code"
         }
       }
     },
     "error": {
-      "invalid_invite": "This is not an iHomeegy invite code. Copy it again from the app.",
+      "invalid_invite": "This is not a 6-digit code nor an iHomeegy invite code. Check it in the app and try again.",
       "other_unit": "This invite is not for this unit.",
       "invite_used": "This invite was already used or has expired (15 minutes). Make a new one in the app.",
       "cannot_connect": "The unit was not found. Check that it is on and on the same network as Home Assistant.",
       "unit_full": "The unit has no free place for another member.",
       "license": "The unit's license does not allow another member.",
       "storage": "The unit could not save the new member. Try again.",
-      "unknown": "Unexpected error. Try again."
+      "unknown": "Unexpected error. Try again.",
+      "invalid_code": "This code is wrong, was already used or is older than 10 minutes. Show a new one in the app.",
+      "too_many": "Too many wrong codes. Wait 10 minutes, then try again.",
+      "cloud_unreachable": "The iHomeegy cloud could not be reached to check the code. Check the internet, or paste the long code instead (Copy the long code instead, on the same screen of the app)."
     },
     "abort": {
       "already_configured": "These units are already in Home Assistant.",
       "reauth_successful": "Done. Home Assistant controls the unit again.",
       "not_ihomeegy": "Not an iHomeegy unit.",
-      "not_paired": "Set this unit up in the iHomeegy app first."
+      "not_paired": "Set this unit up in the iHomeegy app first.",
+      "relinked": "Done. The units already here now use the new code; nothing else changed."
     }
   }
 }

@@ -1,8 +1,9 @@
-"""Adding iHomeegy units: paste the invite code made in the iHomeegy app (Members > Invite).
+"""Adding iHomeegy units: type the 6-digit code shown in the iHomeegy app (Connected services > Home Assistant), or
+paste a long invite code (Members > Invite, as before 0.2.0).
 
-Home Assistant accepts the invite like an invited phone does: it opens each unit once with the one-time invite key
-and swaps it for a key of its own (the invite is dead after that). One invite may hold several units: each becomes
-its own entry.
+The 6-digit code is swapped once with the iHomeegy cloud for the invite (cloud.py). Then Home Assistant accepts the
+invite like an invited phone does: it opens each unit once with the one-time invite key and swaps it for a key of its
+own (the invite is dead after that). One invite may hold several units: each becomes its own entry.
 """
 
 from __future__ import annotations
@@ -14,8 +15,10 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigFlow, ConfigFlowResult
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import find_unit
+from .cloud import CloudUnreachable, CodeInvalid, CodeTooMany, as_code, redeem
 from .const import CONF_HOST, CONF_KEY, CONF_NAME, CONF_PORT, CONF_UNIT_ID, DOMAIN
 from .protocol import Invite, InviteUnit, IhError, IhRefused, IhTimeout, IhUnreachable, claim, new_key, parse_invite
 
@@ -51,6 +54,25 @@ class IhomeegyConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._discovered: dict[str, Any] = {}
 
+    async def _invite_of(self, text: str) -> tuple[Invite | None, str | None]:
+        """The invite behind what was typed: a 6-digit link code (swapped with the cloud) or a long invite code.
+        Returns (invite, None) or (None, error key)."""
+        code = as_code(text)
+        if code is None:
+            inv = parse_invite(text)
+            return (inv, None) if inv is not None else (None, "invalid_invite")
+        try:
+            raw = await redeem(async_get_clientsession(self.hass), code)
+        except CodeInvalid:
+            return None, "invalid_code"
+        except CodeTooMany:
+            return None, "too_many"
+        except CloudUnreachable as err:
+            _LOGGER.warning("iHomeegy: the link code could not be checked: %s", err)
+            return None, "cloud_unreachable"
+        inv = parse_invite(raw)
+        return (inv, None) if inv is not None else (None, "invalid_invite")
+
     async def _accept_unit(self, inv: Invite, u: InviteUnit) -> dict[str, Any]:
         """Claim one unit of the invite; returns the entry data. Raises the protocol's errors."""
         my_key = new_key()
@@ -85,26 +107,42 @@ class IhomeegyConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            inv = parse_invite(user_input[CONF_INVITE])
+            inv, bad = await self._invite_of(user_input[CONF_INVITE])
             if inv is None:
-                errors[CONF_INVITE] = "invalid_invite"
+                errors[CONF_INVITE] = bad or "invalid_invite"
             else:
-                configured = {e.unique_id for e in self._async_current_entries(include_ignore=False)}
-                todo = [u for u in inv.units if u.id not in configured]
-                if not todo:
-                    return self.async_abort(reason="already_configured")
+                configured = {e.unique_id: e for e in self._async_current_entries(include_ignore=False)}
                 done: list[dict[str, Any]] = []
+                relinked = 0
                 worst = None
-                for u in todo:
+                for u in inv.units:
+                    entry = configured.get(u.id)
+                    if entry is not None and not u.host:
+                        u.host, u.port = entry.data[CONF_HOST], entry.data[CONF_PORT]
                     try:
-                        done.append(await self._accept_unit(inv, u))
+                        data = await self._accept_unit(inv, u)
                     except Exception as err:  # noqa: BLE001
                         _LOGGER.warning("iHomeegy unit %s: invite not accepted: %s", u.id, err)
                         code = _error_of(err)
+                        if entry is not None and code == "invite_used":
+                            continue  # already here, and this invite is used up: the entry keeps its key
                         if worst is None or _ERROR_ORDER.index(code) > _ERROR_ORDER.index(worst):
                             worst = code
+                        continue
+                    if entry is None:
+                        done.append(data)
+                    else:
+                        # a unit already added here (linked again, or moved from an older invite): its entry takes the
+                        # new key and keeps its devices, names and areas
+                        self.hass.config_entries.async_update_entry(entry, data={**entry.data, **data, CONF_NAME: entry.data.get(CONF_NAME, data[CONF_NAME])})
+                        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                        relinked += 1
+                if not done and relinked:
+                    return self.async_abort(reason="relinked")
+                if not done and worst is None:
+                    return self.async_abort(reason="already_configured")
                 if not done:
-                    errors["base"] = worst or "unknown"
+                    errors["base"] = worst
                 else:
                     # the other units of the invite get entries of their own
                     for data in done[1:]:
@@ -151,10 +189,10 @@ class IhomeegyConfigFlow(ConfigFlow, domain=DOMAIN):
         unit_id = entry.data[CONF_UNIT_ID]
         errors: dict[str, str] = {}
         if user_input is not None:
-            inv = parse_invite(user_input[CONF_INVITE])
+            inv, bad = await self._invite_of(user_input[CONF_INVITE])
             unit = next((u for u in inv.units if u.id == unit_id), None) if inv else None
             if inv is None:
-                errors[CONF_INVITE] = "invalid_invite"
+                errors[CONF_INVITE] = bad or "invalid_invite"
             elif unit is None:
                 errors[CONF_INVITE] = "other_unit"
             else:
